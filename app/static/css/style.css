@@ -1,0 +1,16 @@
+/* LitMatch Custom Styles */
+.book-card {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.book-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6), 0 0 15px -3px rgba(124, 58, 237, 0.2);
+  border-color: rgba(139, 92, 246, 0.4);
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

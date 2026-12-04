@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LitMatch | Intelligent Book Recommender</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              900: '#4c1d95'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+
+  <!-- Top Navbar -->
+  <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-brand-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <span class="text-xl font-bold tracking-tight text-white">Lit<span class="text-brand-500">Match</span></span>
+        <span class="hidden sm:inline-block px-2.5 py-0.5 text-xs rounded-full bg-slate-800 text-slate-400 border border-slate-700">TF-IDF Engine</span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="btn-toggle-shelf" class="relative px-3.5 py-1.5 rounded-lg border border-slate-700 hover:border-brand-500 bg-slate-800/80 hover:bg-slate-800 text-sm font-medium transition flex items-center gap-2">
+          <span>My Shelf</span>
+          <span id="shelf-count-badge" class="px-1.5 py-0.5 text-xs font-semibold rounded-full bg-brand-600 text-white">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    <!-- Hero Header -->
+    <div class="text-center max-w-2xl mx-auto mb-10">
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
+        Find Your Next <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-indigo-400">Obsession</span>
+      </h1>
+      <p class="text-slate-400 text-sm sm:text-base">
+        Search our library, explore similar titles, or add books to your shelf to generate custom personalized recommendations.
+      </p>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-8 shadow-xl">
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+          <input id="search-input" type="text" placeholder="Search by title, author, keyword..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition" />
+          <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+
+        <div id="genres-bar" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommendation Banner (Visible when single book or shelf mode active) -->
+    <div id="recommendation-status-box" class="hidden mb-6 p-4 rounded-xl bg-brand-900/20 border border-brand-500/40 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="p-2 rounded-lg bg-brand-500/20 text-brand-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+        <div>
+          <h3 id="rec-box-title" class="text-sm font-semibold text-white">Recommended Matches</h3>
+          <p id="rec-box-sub" class="text-xs text-slate-400">Calculated based on vector similarity</p>
+        </div>
+      </div>
+      <button id="btn-clear-recs" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-slate-800/80 transition">Reset View</button>
+    </div>
+
+    <!-- Books Grid -->
+    <div id="books-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <!-- Injected by app.js -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden text-center py-16">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <h3 class="text-lg font-semibold text-white mb-1">No titles found</h3>
+      <p class="text-sm text-slate-500">Try broadening your search term or clearing selected genre filters.</p>
+    </div>
+  </main>
+
+  <!-- Shelf Drawer -->
+  <div id="shelf-drawer" class="fixed inset-y-0 right-0 w-full max-w-md bg-slate-900 border-l border-slate-800 p-6 shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out z-50 flex flex-col">
+    <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+      <div class="flex items-center gap-2">
+        <h2 class="text-lg font-bold text-white">My Reading Shelf</h2>
+        <span id="shelf-badge-inner" class="text-xs px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 font-semibold">0 books</span>
+      </div>
+      <button id="btn-close-shelf" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div id="shelf-items-list" class="flex-1 overflow-y-auto py-4 space-y-3">
+      <!-- Books on shelf -->
+    </div>
+
+    <div class="pt-4 border-t border-slate-800 space-y-2">
+      <button id="btn-generate-hybrid" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition shadow-lg shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Blend Shelf &amp; Recommend
+      </button>
+      <button id="btn-clear-shelf" class="w-full py-2 px-4 rounded-xl text-xs text-slate-400 hover:text-rose-400 hover:bg-slate-800/50 transition">
+        Clear Shelf
+      </button>
+    </div>
+  </div>
+
+  <!-- Book Detail Modal -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="modal-container" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 relative shadow-2xl overflow-hidden">
+      <button id="btn-close-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <div id="modal-content">
+        <!-- Dynamic Modal Body -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-900 py-6 text-center text-xs text-slate-600">
+    LitMatch Recommender &copy; 2025 &bull; TF-IDF vector space with Cosine Metric
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
